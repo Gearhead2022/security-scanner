@@ -1,0 +1,16 @@
+rules:
+  - id: unsafe-eval
+    languages:
+      - javascript
+      - typescript
+    message: Avoid using eval() with untrusted input.
+    severity: ERROR
+    pattern: eval(...)
+    metadata:
+      category: security
+      technology:
+        - javascript
+        - typescript
+      cwe:
+        - "CWE-95"
+      recommendation: Avoid eval() and use safer alternatives.

@@ -1,0 +1,1 @@
+export { SemgrepAdapter } from "./semgrep.adapter.js";

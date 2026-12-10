@@ -1,0 +1,1 @@
+export { OwaspZapAdapter } from "./owasp-zap.adapter.js";

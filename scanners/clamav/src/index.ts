@@ -1,0 +1,1 @@
+export { ClamavAdapter } from "./clamav.adapter.js";

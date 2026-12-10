@@ -7,3 +7,124 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
+enum TargetType {
+  GIT_REPOSITORY
+  LOCAL_DIRECTORY
+  WEB_APPLICATION
+}
+
+enum ScannerType {
+  CLAMAV
+  SEMGREP
+  TRIVY
+  OSV_SCANNER
+  GITLEAKS
+  OWASP_ZAP
+}
+
+enum ScanStatus {
+  PENDING
+  QUEUED
+  RUNNING
+  COMPLETED
+  PARTIAL
+  FAILED
+  CANCELLED
+}
+
+enum FindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+  UNKNOWN
+}
+
+model Project {
+  id          String  @id @default(uuid())
+  name        String  @db.VarChar(150)
+  description String? @db.Text
+
+  targets ScanTarget[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ScanTarget {
+  id        String @id @default(uuid())
+  projectId String
+
+  name     String     @db.VarChar(150)
+  type     TargetType
+  location String     @db.Text
+  isActive Boolean    @default(true)
+
+  project  Project   @relation(fields: [projectId], references: [id])
+  scanJobs ScanJob[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+model ScanJob {
+  id       String @id @default(uuid())
+  targetId String
+
+  status       ScanStatus @default(PENDING)
+  requestedAt  DateTime   @default(now())
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  errorMessage String?    @db.Text
+
+  target     ScanTarget         @relation(fields: [targetId], references: [id])
+  executions ScannerExecution[]
+
+  @@index([targetId, requestedAt])
+  @@index([status])
+}
+
+model ScannerExecution {
+  id        String @id @default(uuid())
+  scanJobId String
+
+  scanner ScannerType
+  status  ScanStatus  @default(PENDING)
+
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  exitCode     Int?
+  errorMessage String?   @db.Text
+
+  scanJob  ScanJob   @relation(fields: [scanJobId], references: [id])
+  findings Finding[]
+
+  @@unique([scanJobId, scanner])
+  @@index([scanJobId])
+  @@index([scanner, status])
+}
+
+model Finding {
+  id                 String @id @default(uuid())
+  scannerExecutionId String
+
+  severity    FindingSeverity @default(UNKNOWN)
+  title       String          @db.VarChar(255)
+  description String?         @db.Text
+  ruleId      String?         @db.VarChar(255)
+  filePath    String?         @db.Text
+  lineNumber  Int?
+  remediation String?         @db.Text
+  metadata    Json?
+
+  scannerExecution ScannerExecution @relation(fields: [scannerExecutionId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([scannerExecutionId])
+  @@index([severity])
+}

@@ -10,7 +10,19 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@repo/shared": "workspace:*"
+        "@repo/database": "workspace:*",
+        "@repo/scan-core": "workspace:*",
+        "@repo/scanner-contracts": "workspace:*",
+        "@repo/shared": "workspace:*",
+        "@scanner/clamav": "workspace:*",
+        "@scanner/gitleaks": "workspace:*",
+        "@scanner/osv-scanner": "workspace:*",
+        "@scanner/owasp-zap": "workspace:*",
+        "@scanner/semgrep": "workspace:*",
+        "@scanner/trivy": "workspace:*",
+        "bullmq": "^6.7.0",
+        "dotenv": "^18.0.9",
+        "ioredis": "^6.0.0"
     },
     "devDependencies": {
         "@types/node": "^24.19.2",

@@ -1,0 +1,1 @@
+export { OsvScannerAdapter } from "./osv-scanner.adapter.js";

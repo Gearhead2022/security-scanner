@@ -18,6 +18,7 @@ export function createPrismaClient(config: DatabaseConfig): PrismaClient {
         password: config.password,
         database: config.database,
         connectionLimit: 10,
+        allowPublicKeyRetrieval: true,
     });
 
     return new PrismaClient({ adapter });

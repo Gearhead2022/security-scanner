@@ -1,0 +1,1 @@
+export { GitleaksAdapter } from "./gitleaks.adapter.js";

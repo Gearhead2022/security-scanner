@@ -1,45 +1,60 @@
-# Dependencies
+# ==========================================
+# DEPENDENCIES
+# ==========================================
 node_modules/
 
-# Environment variables and secrets
+# ==========================================
+# ENVIRONMENT VARIABLES AND SECRETS
+# ==========================================
 .env
 .env.*
 !.env.example
 
-# Build outputs
+# ==========================================
+# BUILD OUTPUTS AND CACHE
+# ==========================================
 dist/
 .next/
+out/
 .turbo/
 coverage/
+*.tsbuildinfo
 
-# Generated Prisma Client
+# ==========================================
+# GENERATED PRISMA CLIENT
+# ==========================================
 packages/database/src/generated/
 
-# Local data
-*.log
+# ==========================================
+# LOCAL DATABASE FILES
+# ==========================================
 *.db
 *.sqlite
+*.sqlite3
 
-# OS and editor
+# ==========================================
+# LOGS
+# ==========================================
+*.log
+
+# ==========================================
+# SCANNER OUTPUTS AND TEMPORARY FILES
+# ==========================================
+/reports/
+/scan-results/
+/tmp/
+/temp/
+
+# ==========================================
+# OS AND EDITOR
+# ==========================================
 .DS_Store
+Thumbs.db
 .vscode/
 
-# Secrets
-.env
-.env.*
-!.env.example
-
-# Build outputs
-dist/
-.next/
-.turbo/
-coverage/
-
-# Prisma generated client
-packages/database/src/generated/
-
-# Local AI tooling (unless intentionally shared)
+# ==========================================
+# LOCAL AI TOOLING
+# ==========================================
 packages/database/.agents/
 packages/database/.claude/
 packages/database/.windsurf/
-packages/database/skills-lock.json

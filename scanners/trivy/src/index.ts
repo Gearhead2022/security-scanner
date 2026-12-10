@@ -1,0 +1,1 @@
+export { TrivyAdapter } from "./trivy.adapter.js";
