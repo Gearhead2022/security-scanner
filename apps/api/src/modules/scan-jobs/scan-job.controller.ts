@@ -129,4 +129,3 @@ export const getScanJobFindingsController: RequestHandler =
             pagination: result.pagination,
         });
     };
-
