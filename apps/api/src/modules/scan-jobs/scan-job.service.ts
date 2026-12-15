@@ -1,15 +1,25 @@
-
 import { AppError } from "../../errors/app-error.js";
+
 import { findScanTargetById } from "../scan-targets/scan-target.repository.js";
+
 import { enqueueScanJob } from "../../queues/scan-queue.service.js";
+
 import * as scanJobRepository from "./scan-job.repository.js";
+
 import type { ScannerName } from "@repo/scanner-contracts";
+
+import { isSupportedTargetType } from "@repo/shared";
+
+// ==========================================
+// REQUEST SCAN
+// ==========================================
 
 export async function requestScanService(
     targetId: string
 ) {
     const target = await findScanTargetById(targetId);
 
+    // Validate target existence.
     if (!target) {
         throw new AppError(
             404,
@@ -18,11 +28,21 @@ export async function requestScanService(
         );
     }
 
+    // Validate target activity.
     if (!target.isActive) {
         throw new AppError(
             409,
             "Cannot scan an inactive target",
             "SCAN_TARGET_INACTIVE"
+        );
+    }
+
+    // Validate platform-level target support.
+    if (!isSupportedTargetType(target.type)) {
+        throw new AppError(
+            422,
+            `Scanning is not supported for target type: ${target.type}`,
+            "SCAN_TARGET_UNSUPPORTED"
         );
     }
 
@@ -54,8 +74,15 @@ export async function requestScanService(
     return scanJob;
 }
 
-export async function getScanJobService(id: string) {
-    const job = await scanJobRepository.findScanJobById(id);
+// ==========================================
+// GET SCAN JOB
+// ==========================================
+
+export async function getScanJobService(
+    id: string
+) {
+    const job =
+        await scanJobRepository.findScanJobById(id);
 
     if (!job) {
         throw new AppError(
@@ -68,11 +95,21 @@ export async function getScanJobService(id: string) {
     return job;
 }
 
+// ==========================================
+// LIST SCAN JOBS
+// ==========================================
+
 export async function listScanJobsService(
     targetId?: string
 ) {
-    return scanJobRepository.findAllScanJobs(targetId);
+    return scanJobRepository.findAllScanJobs(
+        targetId
+    );
 }
+
+// ==========================================
+// GET SCANNER EXECUTIONS
+// ==========================================
 
 export async function getScanJobExecutionsService(
     scanJobId: string
@@ -85,11 +122,21 @@ export async function getScanJobExecutionsService(
     );
 }
 
+// ==========================================
+// GET SCAN FINDINGS
+// ==========================================
+
 export async function getScanJobFindingsService(
     scanJobId: string,
     page: number,
     limit: number,
-    severity?: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO" | "UNKNOWN",
+    severity?:
+        | "CRITICAL"
+        | "HIGH"
+        | "MEDIUM"
+        | "LOW"
+        | "INFO"
+        | "UNKNOWN",
     scanner?: ScannerName
 ) {
     await getScanJobService(scanJobId);

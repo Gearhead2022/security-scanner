@@ -35,3 +35,63 @@ export {
 export type {
     CreateScanJobInput,
 } from "./schemas/scan-job.schema.js";
+
+// ==========================================
+// DASHBOARD
+// ==========================================
+
+export {
+    dashboardScanStatusSchema,
+    dashboardScannerTypeSchema,
+    dashboardFindingSeveritySchema,
+    dashboardSummarySchema,
+    dashboardSeveritySummarySchema,
+    dashboardScanStatusSummarySchema,
+    dashboardTargetCoverageSchema,
+    dashboardScannerOverviewSchema,
+    dashboardRecentScanSchema,
+    dashboardOverviewSchema,
+    dashboardOverviewResponseSchema,
+} from "./schemas/dashboard.schema.js";
+
+export type {
+    DashboardScanStatus,
+    DashboardScannerType,
+    DashboardFindingSeverity,
+    DashboardSummary,
+    DashboardSeveritySummary,
+    DashboardScanStatusSummary,
+    DashboardTargetCoverage,
+    DashboardScannerOverview,
+    DashboardRecentScan,
+    DashboardOverview,
+    DashboardOverviewResponse,
+} from "./schemas/dashboard.schema.js";
+
+// ==========================================
+// TARGET SUPPORT
+// ==========================================
+
+export {
+    TARGET_SUPPORT,
+    SUPPORTED_TARGET_TYPES,
+    isSupportedTargetType,
+} from "./constants/target-support.js";
+
+export type {
+    SupportedTargetType,
+} from "./constants/target-support.js";
+
+// ==========================================
+// SAFE ERROR DIAGNOSTICS
+// ==========================================
+
+export {
+    getSafeErrorDiagnostic,
+} from "./utils/safe-error.js";
+
+export type {
+    SafeErrorCategory,
+    SafeErrorCode,
+    SafeErrorDiagnostic,
+} from "./utils/safe-error.js";

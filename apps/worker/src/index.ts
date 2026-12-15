@@ -1,62 +1,217 @@
-
 import "dotenv/config";
 
-import { APP_NAME } from "@repo/shared";
-import { prisma } from "./config/database.js";
 import {
-    scanWorker,
-    connection,
-} from "./workers/scan.worker.js";
+    APP_NAME,
+    getSafeErrorDiagnostic,
+} from "@repo/shared";
 
-async function main(): Promise<void> {
-    console.log(`[${APP_NAME}] Worker initialized`);
+import {
+    createCleanupCoordinator,
+    type CleanupCoordinator,
+} from "./lifecycle/worker-lifecycle.js";
 
-    await prisma.$connect();
-    console.log("[DATABASE] MySQL connected");
+import {
+    closeRedisConnection,
+} from "./lifecycle/redis-cleanup.js";
 
-    await scanWorker.waitUntilReady();
-    console.log("[SCAN WORKER] Ready to process jobs");
+// ==========================================
+// WORKER LIFECYCLE STATE
+// ==========================================
+
+let lifecycle: CleanupCoordinator | undefined;
+
+let shutdownRequested = false;
+
+// ==========================================
+// GRACEFUL SHUTDOWN
+// ==========================================
+
+async function shutdown(reason: string): Promise<void> {
+    if (shutdownRequested) return;
+
+    shutdownRequested = true;
+
+    console.log(`[SCAN WORKER] Shutdown requested: ${reason}`);
+
+    if (!lifecycle) {
+        return;
+    }
+
+    const result = await lifecycle.cleanup();
+
+    if (!result.success) {
+        process.exitCode = 1;
+
+        console.error(
+            "[SCAN WORKER] Shutdown completed with errors:",
+            {
+                completed: result.completed,
+                failed: result.failed,
+            }
+        );
+
+        return;
+    }
+
+    console.log("[SCAN WORKER] Shutdown complete");
 }
 
-let shuttingDown = false;
+// ==========================================
+// WORKER INITIALIZATION
+// ==========================================
 
-async function shutdown(signal: string): Promise<void> {
-    if (shuttingDown) return;
-    shuttingDown = true;
+async function main(): Promise<void> {
+    const { prisma } = await import(
+        "./config/database.js"
+    );
 
-    console.log(`[SCAN WORKER] Received ${signal}`);
+    // Register database cleanup before initializing
+    // the worker and its Redis resources.
+    lifecycle = createCleanupCoordinator([
+        {
+            name: "database",
+            execute: () => prisma.$disconnect(),
+        },
+    ]);
 
-    try {
-        await scanWorker.close();
-        await connection.quit();
-        await prisma.$disconnect();
+    if (shutdownRequested) {
+        await lifecycle.cleanup();
+        return;
+    }
 
-        console.log("[SCAN WORKER] Shutdown complete");
-    } catch (error) {
-        console.error("[SCAN WORKER] Shutdown failed:", error);
-        process.exitCode = 1;
-    } finally {
-        connectionCleanup();
+    await prisma.$connect();
+
+    console.log("[DATABASE] MySQL connected");
+
+    if (shutdownRequested) {
+        await lifecycle.cleanup();
+        return;
+    }
+
+    const {
+        scanWorker,
+        connection,
+        pendingFailurePersistence,
+    } = await import("./workers/scan.worker.js");
+
+    let workerClosed = false;
+    let persistenceDrained = false;
+
+    lifecycle = createCleanupCoordinator([
+        {
+            name: "worker",
+            execute: async () => {
+                await scanWorker.close();
+
+                workerClosed = true;
+            },
+        },
+        {
+            name: "persistence",
+            execute: async () => {
+                if (!workerClosed) {
+                    throw new Error(
+                        "Worker closure was not confirmed"
+                    );
+                }
+
+                await pendingFailurePersistence.drain();
+
+                persistenceDrained = true;
+            },
+        },
+        {
+            name: "redis",
+            execute: async () => {
+                if (!workerClosed) {
+                    throw new Error(
+                        "Worker closure was not confirmed"
+                    );
+                }
+
+                await closeRedisConnection(connection);
+            },
+        },
+        {
+            name: "database",
+            execute: async () => {
+                if (!workerClosed || !persistenceDrained) {
+                    throw new Error(
+                        "Worker persistence cleanup was not confirmed"
+                    );
+                }
+
+                await prisma.$disconnect();
+            },
+        },
+    ]);
+
+    if (shutdownRequested) {
+        const result = await lifecycle.cleanup();
+
+        if (!result.success) {
+            process.exitCode = 1;
+        }
+
+        return;
+    }
+
+    await scanWorker.waitUntilReady();
+
+    if (shutdownRequested) {
+        return;
+    }
+
+    console.log(`[${APP_NAME}] Worker initialized`);
+
+    const running = scanWorker.run();
+
+    console.log("[SCAN WORKER] Ready to process jobs");
+
+    await running;
+
+    if (!shutdownRequested) {
+        throw new Error(
+            "Worker stopped unexpectedly"
+        );
     }
 }
 
-function connectionCleanup(): void {
-    // Worker.close() handles its BullMQ connections.
-    // Prisma is disconnected separately.
-}
+// ==========================================
+// PROCESS SIGNAL HANDLERS
+// ==========================================
 
-process.once("SIGINT", () => {
+process.on("SIGINT", () => {
     void shutdown("SIGINT");
 });
 
-process.once("SIGTERM", () => {
+process.on("SIGTERM", () => {
     void shutdown("SIGTERM");
 });
 
-main().catch(async (error: unknown) => {
-    console.error("Worker initialization failed:", error);
-    process.exitCode = 1;
+// ==========================================
+// START WORKER
+// ==========================================
 
-    await scanWorker.close().catch(console.error);
-    await prisma.$disconnect().catch(console.error);
+void main().catch(async (error: unknown) => {
+    if (!shutdownRequested) {
+        console.error(
+            "[SCAN WORKER] Worker execution failed:",
+            getSafeErrorDiagnostic(error)
+        );
+
+        process.exitCode = 1;
+
+        await shutdown("WORKER_FAILURE");
+
+        return;
+    }
+
+    if (lifecycle) {
+        const result = await lifecycle.cleanup();
+
+        if (!result.success) {
+            process.exitCode = 1;
+        }
+    }
 });

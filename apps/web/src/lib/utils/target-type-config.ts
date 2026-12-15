@@ -1,4 +1,11 @@
-import type { TargetType } from "@repo/shared";
+import {
+    TARGET_SUPPORT,
+    type TargetType,
+} from "@repo/shared";
+
+// ==========================================
+// TYPES
+// ==========================================
 
 interface TargetTypeConfig {
     label: string;
@@ -7,6 +14,10 @@ interface TargetTypeConfig {
     description: string;
     scanningSupported: boolean;
 }
+
+// ==========================================
+// TARGET PRESENTATION CONFIGURATION
+// ==========================================
 
 export const targetTypeConfig: Record<
     TargetType,
@@ -17,12 +28,14 @@ export const targetTypeConfig: Record<
 
         locationLabel: "Directory Path",
 
-        placeholder: "/home/john/projects/my-application",
+        placeholder:
+            "/home/john/projects/my-application",
 
         description:
             "Enter the absolute directory path accessible by the scanner worker.",
 
-        scanningSupported: true,
+        scanningSupported:
+            TARGET_SUPPORT.LOCAL_DIRECTORY,
     },
 
     GIT_REPOSITORY: {
@@ -30,12 +43,14 @@ export const targetTypeConfig: Record<
 
         locationLabel: "Repository URL",
 
-        placeholder: "https://github.com/username/repository.git",
+        placeholder:
+            "https://github.com/username/repository.git",
 
         description:
-            "Enter the Git repository URL. Repository scanning is not yet supported.",
+            "Enter the Git repository URL.",
 
-        scanningSupported: false,
+        scanningSupported:
+            TARGET_SUPPORT.GIT_REPOSITORY,
     },
 
     WEB_APPLICATION: {
@@ -43,11 +58,13 @@ export const targetTypeConfig: Record<
 
         locationLabel: "Application URL",
 
-        placeholder: "http://127.0.0.1:8088/",
+        placeholder:
+            "http://127.0.0.1:8088/",
 
         description:
             "Enter an authorized web application URL. The scanner must be configured to allow its origin.",
 
-        scanningSupported: true,
+        scanningSupported:
+            TARGET_SUPPORT.WEB_APPLICATION,
     },
 };

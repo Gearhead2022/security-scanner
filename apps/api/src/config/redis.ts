@@ -1,9 +1,23 @@
 
 import "dotenv/config";
+
 import { Redis } from "ioredis";
 
-const redisHost = process.env.REDIS_HOST ?? "127.0.0.1";
-const redisPort = Number(process.env.REDIS_PORT ?? 6380);
+import { getSafeErrorDiagnostic } from "@repo/shared";
+
+// ==========================================
+// REDIS CONFIGURATION
+// ==========================================
+
+const redisHost =
+    process.env.REDIS_HOST ?? "127.0.0.1";
+
+const redisPort =
+    Number(process.env.REDIS_PORT ?? 6380);
+
+// ==========================================
+// CONFIGURATION VALIDATION
+// ==========================================
 
 if (
     !Number.isInteger(redisPort) ||
@@ -13,6 +27,10 @@ if (
     throw new Error("Invalid REDIS_PORT");
 }
 
+// ==========================================
+// REDIS CONNECTION
+// ==========================================
+
 export const redisConnection = new Redis({
     host: redisHost,
     port: redisPort,
@@ -21,6 +39,13 @@ export const redisConnection = new Redis({
     lazyConnect: true,
 });
 
+// ==========================================
+// REDIS ERROR HANDLING
+// ==========================================
+
 redisConnection.on("error", (error: Error) => {
-    console.error("[REDIS] Connection error:", error.message);
+    console.error(
+        "[REDIS] Connection error:",
+        getSafeErrorDiagnostic(error)
+    );
 });

@@ -10,11 +10,13 @@ import {
 
 import * as targetService from "./scan-target.service.js";
 
+import { parseRequest } from "../../utils/parse-request.js";
+
 export const createScanTargetController: RequestHandler = async (
     req,
     res
 ) => {
-    const data = createScanTargetSchema.parse(req.body);
+    const data = parseRequest(createScanTargetSchema, req.body);
 
     const target = await targetService.createScanTargetService(data);
 
@@ -34,7 +36,7 @@ export const listScanTargetsController: RequestHandler = async (
     const projectId =
         rawProjectId === undefined
             ? undefined
-            : projectIdSchema.parse(rawProjectId);
+            : parseRequest(projectIdSchema, rawProjectId);
 
     const targets = await targetService.listScanTargetsService(
         projectId
@@ -50,7 +52,7 @@ export const getScanTargetController: RequestHandler = async (
     req,
     res
 ) => {
-    const id = scanTargetIdSchema.parse(req.params.id);
+    const id = parseRequest(scanTargetIdSchema, req.params.id);
 
     const target = await targetService.getScanTargetService(id);
 
@@ -64,8 +66,8 @@ export const updateScanTargetController: RequestHandler = async (
     req,
     res
 ) => {
-    const id = scanTargetIdSchema.parse(req.params.id);
-    const data = updateScanTargetSchema.parse(req.body);
+    const id = parseRequest(scanTargetIdSchema, req.params.id);
+    const data = parseRequest(updateScanTargetSchema, req.body);
 
     const target = await targetService.updateScanTargetService(
         id,
@@ -83,7 +85,7 @@ export const deleteScanTargetController: RequestHandler = async (
     req,
     res
 ) => {
-    const id = scanTargetIdSchema.parse(req.params.id);
+    const id = parseRequest(scanTargetIdSchema, req.params.id);
 
     await targetService.deleteScanTargetService(id);
 

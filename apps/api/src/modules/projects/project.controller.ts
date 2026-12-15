@@ -9,11 +9,13 @@ import {
 
 import * as projectService from "./project.service.js";
 
+import { parseRequest } from "../../utils/parse-request.js";
+
 export const createProjectController: RequestHandler = async (
     req,
     res
 ) => {
-    const data = createProjectSchema.parse(req.body);
+    const data = parseRequest(createProjectSchema, req.body);
 
     const project = await projectService.createProjectService(data);
 
@@ -40,7 +42,7 @@ export const getProjectController: RequestHandler = async (
     req,
     res
 ) => {
-    const id = projectIdSchema.parse(req.params.id);
+    const id = parseRequest(projectIdSchema, req.params.id);
 
     const project = await projectService.getProjectService(id);
 
@@ -54,8 +56,8 @@ export const updateProjectController: RequestHandler = async (
     req,
     res
 ) => {
-    const id = projectIdSchema.parse(req.params.id);
-    const data = updateProjectSchema.parse(req.body);
+    const id = parseRequest(projectIdSchema, req.params.id);
+    const data = parseRequest(updateProjectSchema, req.body);
 
     const project = await projectService.updateProjectService(
         id,
@@ -73,7 +75,7 @@ export const deleteProjectController: RequestHandler = async (
     req,
     res
 ) => {
-    const id = projectIdSchema.parse(req.params.id);
+    const id = parseRequest(projectIdSchema, req.params.id);
 
     await projectService.deleteProjectService(id);
 

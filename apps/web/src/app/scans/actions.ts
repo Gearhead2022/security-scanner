@@ -1,7 +1,18 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { getScanTargets } from "@/lib/api/scan-targets";
+
+import {
+    isSupportedTargetType,
+} from "@repo/shared";
+
+import {
+    getScanTargets,
+} from "@/lib/api/scan-targets";
+
+// ==========================================
+// TYPES
+// ==========================================
 
 export interface RunScanState {
     error: string | null;
@@ -9,10 +20,15 @@ export interface RunScanState {
 
 interface CreateScanJobResponse {
     success: boolean;
+
     data?: {
         id: string;
     };
 }
+
+// ==========================================
+// RUN SCAN ACTION
+// ==========================================
 
 export async function runScanAction(
     _previousState: RunScanState,
@@ -20,8 +36,13 @@ export async function runScanAction(
 ): Promise<RunScanState> {
     const targetId = formData.get("targetId");
 
-    if (typeof targetId !== "string" || !targetId) {
-        return { error: "Please select a scan target." };
+    if (
+        typeof targetId !== "string" ||
+        !targetId
+    ) {
+        return {
+            error: "Please select a scan target.",
+        };
     }
 
     let scanJobId: string;
@@ -29,25 +50,29 @@ export async function runScanAction(
     try {
         const targets = await getScanTargets();
 
+        // Find the requested target.
         const target = targets.find(
-            (target) =>
-                target.id === targetId &&
-                target.isActive &&
-                (
-                    target.type === "LOCAL_DIRECTORY" ||
-                    target.type === "WEB_APPLICATION"
-                )
+            (target) => target.id === targetId
         );
-        if (
-            !target ||
-            !target.isActive ||
-            (
-                target.type !== "LOCAL_DIRECTORY" &&
-                target.type !== "WEB_APPLICATION"
-            )
-        ) {
+
+        // Validate target existence.
+        if (!target) {
             return {
-                error: "Invalid or unsupported scan target.",
+                error: "Scan target not found.",
+            };
+        }
+
+        // Validate target activity.
+        if (!target.isActive) {
+            return {
+                error: "Cannot scan an inactive target.",
+            };
+        }
+
+        // Validate platform-level target support.
+        if (!isSupportedTargetType(target.type)) {
+            return {
+                error: "This scan target type is not supported.",
             };
         }
 
@@ -59,10 +84,15 @@ export async function runScanAction(
             `${apiBaseUrl}/scan-jobs`,
             {
                 method: "POST",
+
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ targetId }),
+
+                body: JSON.stringify({
+                    targetId,
+                }),
+
                 cache: "no-store",
             }
         );
@@ -84,7 +114,10 @@ export async function runScanAction(
 
         scanJobId = result.data.id;
     } catch (error) {
-        console.error("[RUN SCAN] Submission failed:", error);
+        console.error(
+            "[RUN SCAN] Submission failed:",
+            error
+        );
 
         return {
             error: "Unable to contact the scanner API. Please try again.",

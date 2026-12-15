@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getScanJobs } from "@/lib/api/scan-jobs";
 import { getScanTargets } from "@/lib/api/scan-targets";
 import RunScanForm from "@/components/scans/RunScanForm";
+import { isSupportedTargetType } from "@repo/shared";
 
 export default async function ScansPage() {
     const [jobs, targets] = await Promise.all([
@@ -12,10 +13,7 @@ export default async function ScansPage() {
     const availableTargets = targets.filter(
         (target) =>
             target.isActive &&
-            (
-                target.type === "LOCAL_DIRECTORY" ||
-                target.type === "WEB_APPLICATION"
-            )
+            isSupportedTargetType(target.type)
     );
 
     return (

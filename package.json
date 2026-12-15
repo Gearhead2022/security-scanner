@@ -10,8 +10,8 @@
     "lint": "turbo run lint"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
-    "turbo": "^2.11.10",
+    "@types/node": "^26.6.12",
+    "turbo": "^2.11.14",
     "typescript": "^7.0.2"
   }
 }

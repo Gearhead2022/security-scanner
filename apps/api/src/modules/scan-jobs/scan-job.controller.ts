@@ -10,9 +10,12 @@ import {
 
 import * as scanJobService from "./scan-job.service.js";
 
+import { parseRequest } from "../../utils/parse-request.js";
+
 export const createScanJobController: RequestHandler =
     async (req, res) => {
-        const { targetId } = createScanJobSchema.parse(
+        const { targetId } = parseRequest(
+            createScanJobSchema,
             req.body
         );
 
@@ -34,7 +37,7 @@ export const listScanJobsController: RequestHandler =
         const targetId =
             rawTargetId === undefined
                 ? undefined
-                : scanTargetIdSchema.parse(rawTargetId);
+                : parseRequest(scanTargetIdSchema, rawTargetId);
 
         const jobs = await scanJobService.listScanJobsService(
             targetId
@@ -48,7 +51,10 @@ export const listScanJobsController: RequestHandler =
 
 export const getScanJobController: RequestHandler =
     async (req, res) => {
-        const id = scanJobIdSchema.parse(req.params.id);
+        const id = parseRequest(
+            scanJobIdSchema,
+            req.params.id
+        );
 
         const job = await scanJobService.getScanJobService(id);
 
@@ -61,7 +67,8 @@ export const getScanJobController: RequestHandler =
 
 export const getScanJobExecutionsController: RequestHandler =
     async (req, res) => {
-        const scanJobId = scanJobIdSchema.parse(
+        const scanJobId = parseRequest(
+            scanJobIdSchema,
             req.params.id
         );
 
@@ -103,7 +110,8 @@ const findingsQuerySchema = z.object({
 
 export const getScanJobFindingsController: RequestHandler =
     async (req, res) => {
-        const scanJobId = scanJobIdSchema.parse(
+        const scanJobId = parseRequest(
+            scanJobIdSchema,
             req.params.id
         );
 
@@ -112,7 +120,10 @@ export const getScanJobFindingsController: RequestHandler =
             limit,
             severity,
             scanner,
-        } = findingsQuerySchema.parse(req.query);
+        } = parseRequest(
+            findingsQuerySchema,
+            req.query
+        );
 
         const result =
             await scanJobService.getScanJobFindingsService(
